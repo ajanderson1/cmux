@@ -35,6 +35,18 @@ cmux reorder-surface --surface surface:7 --before surface:3
 
 # attention cue
 cmux trigger-flash --surface surface:7
+
+# label every surface in current workspace with its surface number (pins titles)
+cmux list-panes --workspace "$(cmux identify --json | jq -r '.caller.workspace_ref')" --json \
+  | jq -r '.panes[].ref' \
+  | while read -r pane; do
+      cmux list-pane-surfaces --pane "$pane" --json \
+        | jq -r '.surfaces[] | "\(.ref)\t\(.title)"' \
+        | while IFS=$'\t' read -r ref title; do
+            cmux rename-tab --surface "$ref" "[${ref##*:}] $title"
+          done
+    done
+# or use the shell function: label-surfaces  (available after sourcing .zshrc)
 ```
 
 ## Settings and Docs
