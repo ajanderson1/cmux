@@ -43,7 +43,8 @@ cmux list-panes --workspace "$(cmux identify --json | jq -r '.caller.workspace_r
       cmux list-pane-surfaces --pane "$pane" --json \
         | jq -r '.surfaces[] | "\(.ref)\t\(.title)"' \
         | while IFS=$'\t' read -r ref title; do
-            cmux rename-tab --surface "$ref" "[${ref##*:}] $title"
+            bare="${title#\[*\] }"
+            cmux rename-tab --surface "$ref" "[${ref##*:}] $bare"
           done
     done
 # or use the shell function: label-surfaces  (available after sourcing .zshrc)
