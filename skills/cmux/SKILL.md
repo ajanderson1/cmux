@@ -14,6 +14,33 @@ Use this skill to control non-browser cmux topology and routing.
 - Pane: split container in a workspace.
 - Surface: a tab within a pane (terminal or browser panel).
 
+## Focus Discipline (do not steal focus)
+
+**Never change what the user is looking at unless they explicitly asked you to.** Reading, sending, and laying out can all be done on background surfaces without selecting them — so do that.
+
+- **Do NOT run `select-workspace`, `focus-pane`, or `focus-panel` to "get at" a surface.** These are the *only* commands that move the user's view — `select-workspace` swaps the visible workspace, `focus-pane`/`focus-panel` moves the cursor. Run them only when the user asked to *navigate* there. To act on a surface, target it directly with `--surface`/`--workspace` instead.
+- **Everything else is focus-neutral by default.** `read-screen`, `capture-pane`, `send`, `send-key`, and the create/move/split commands (`new-split`, `new-surface`, `new-workspace`, `move-surface`, `split-off`) all default to `--focus false` and leave the user's view untouched. Passing `--focus true` opts INTO stealing focus — only do that when the user wants the result selected.
+- If you must temporarily focus something, capture the current selection first (`cmux current-workspace`; `cmux list-panes --json | jq '.panes[]|select(.focused)'`) and restore it afterwards.
+
+## Read Back & Send
+
+Read a surface's contents with `read-screen` (alias `capture-pane`); type into it with `send`/`send-key`. All four target backgrounded surfaces and never steal focus.
+
+```bash
+# WRONG — default read is clamped to the surface's VISIBLE rows; off-screen output is silently dropped.
+cmux read-screen --surface surface:7            # a 22-row pane returns ~18 lines, no error
+
+# RIGHT — always read the full buffer:
+cmux read-screen --surface surface:7 --scrollback        # entire scrollback
+cmux read-screen --surface surface:7 --lines 200         # last 200 lines (implies --scrollback)
+
+# send input to a background surface (focus-neutral):
+cmux send    --surface surface:7 'pytest -q'
+cmux send-key --surface surface:7 Enter
+```
+
+**Golden rule: pass `--scrollback` (or `--lines <n>`) on every `read-screen`/`capture-pane` unless you specifically want only the visible viewport.** The default returns roughly `pane.rows` lines — and an unrendered/backgrounded surface falls back to a tiny ~24-row grid, so the default can drop almost everything with no warning. See [references/read-and-send.md](references/read-and-send.md).
+
 ## Fast Start
 
 ```bash
@@ -90,6 +117,7 @@ cmux settings shortcuts
 | [references/handles-and-identify.md](references/handles-and-identify.md) | Handle syntax, self-identify, caller targeting |
 | [references/windows-workspaces.md](references/windows-workspaces.md) | Window/workspace lifecycle and reorder/move |
 | [references/panes-surfaces.md](references/panes-surfaces.md) | Splits, surfaces, move/reorder, focus routing |
+| [references/read-and-send.md](references/read-and-send.md) | Read back a surface (full buffer vs viewport trap) and send input, focus-safe |
 | [references/trigger-flash-and-health.md](references/trigger-flash-and-health.md) | Flash cue and surface health checks |
 | [../cmux-workspace/SKILL.md](../cmux-workspace/SKILL.md) | Current caller workspace rules and non-disruptive automation |
 | [../cmux-settings/SKILL.md](../cmux-settings/SKILL.md) | Safe cmux.json settings edits and validation |
