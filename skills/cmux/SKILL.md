@@ -43,7 +43,7 @@ cmux list-panes --workspace "$(cmux identify --json | jq -r '.caller.workspace_r
       cmux list-pane-surfaces --pane "$pane" --json \
         | jq -r '.surfaces[] | "\(.ref)\t\(.title)"' \
         | while IFS=$'\t' read -r ref title; do
-            bare="${title#\[*\] }"
+            bare="$title"; while [[ "$bare" == \[*\]\ * ]]; do bare="${bare#\[*\] }"; done
             cmux rename-tab --surface "$ref" "[${ref##*:}] $bare"
           done
     done
