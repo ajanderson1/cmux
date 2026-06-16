@@ -41,6 +41,8 @@ cmux send-key --surface surface:7 Enter
 
 **Golden rule: pass `--scrollback` (or `--lines <n>`) on every `read-screen`/`capture-pane` unless you specifically want only the visible viewport.** The default returns roughly `pane.rows` lines — and an unrendered/backgrounded surface falls back to a tiny ~24-row grid, so the default can drop almost everything with no warning. See [references/read-and-send.md](references/read-and-send.md).
 
+**Second golden rule: for a surface in another workspace, always pass `--workspace W` with `--surface S`.** A bare `--surface` resolves the number in the caller's workspace and can fail with the *misleading* `Error: invalid_params: Surface is not a terminal` — which is NOT about terminal-ness. Add `--workspace` and it reads fine. See [references/read-and-send.md](references/read-and-send.md) § The cross-workspace resolution trap.
+
 ## Fast Start
 
 ```bash

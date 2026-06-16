@@ -38,6 +38,27 @@ Takeaways:
 
 Reading only the viewport is almost never what you want when polling a background pane for command output — the result depends on how the user happens to have sized the pane.
 
+## The cross-workspace resolution trap
+
+A bare `--surface surface:N` resolves the surface number **against the current (caller's) workspace**. When the surface lives in a *different* workspace, that lookup can land on the wrong surface — or none — and the command fails with a **misleading error that names the wrong cause**:
+
+```bash
+# WRONG — surface:32 lives in another workspace; bare --surface resolves it in the caller's:
+cmux read-screen --surface surface:32 --scrollback
+#   Error: invalid_params: Surface is not a terminal      ← NOT actually about terminal-ness
+
+# RIGHT — name the owning workspace and the same surface reads fine:
+cmux read-screen --workspace workspace:11 --surface surface:32 --scrollback
+```
+
+The `"Surface is not a terminal"` message is a false lead — it tempts you to conclude the surface is a browser panel or a hibernated agent. It usually means only that the surface number didn't resolve in the workspace you implicitly targeted. (Verified 2026-06-16: a Claude-Code agent surface in a background workspace read as "not a terminal" with bare `--surface`, and perfectly with `--workspace` added.)
+
+### Golden rule (cross-workspace)
+
+> When the surface is **not** in your own workspace, **always pass `--workspace W` alongside `--surface S`.** Find the owning workspace with `cmux list-panes --workspace W --json` (iterate `cmux workspace list` refs) and match the surface ref. The same applies to `send` / `send-key`.
+
+A bare `surface-health` reports only the **currently visible** workspace (pass `--workspace W` to target another), so the default call can't confirm a cross-workspace surface's type — don't rely on a bare `surface-health` to decide whether a background surface "is a terminal."
+
 ## Focus is never stolen by reading or sending
 
 Verified focus-neutral (focused pane unchanged before/after, selected workspace unchanged):
@@ -60,7 +81,9 @@ cmux read-screen --surface surface:7 --scrollback        # full output, even if 
 # Tail just the last 50 lines of a long-running log pane:
 cmux read-screen --surface surface:9 --lines 50
 
-# Read a pane in another (non-visible) workspace — no select-workspace needed:
+# Read a pane in another (non-visible) workspace — no select-workspace needed.
+# The --workspace flag is REQUIRED here, not optional: a bare --surface would
+# resolve surface:12 in the caller's workspace (see "cross-workspace resolution trap").
 cmux read-screen --workspace workspace:5 --surface surface:12 --scrollback
 ```
 
