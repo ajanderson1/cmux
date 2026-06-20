@@ -43,6 +43,27 @@ cmux send-key --surface surface:7 Enter
 
 **Second golden rule: for a surface in another workspace, always pass `--workspace W` with `--surface S`.** A bare `--surface` resolves the number in the caller's workspace and can fail with the *misleading* `Error: invalid_params: Surface is not a terminal` — which is NOT about terminal-ness. Add `--workspace` and it reads fine. See [references/read-and-send.md](references/read-and-send.md) § The cross-workspace resolution trap.
 
+## Workspace Folders (Tab Groups)
+
+Workspaces are organised into folders (tab groups) within each window. The default folder is Primary (no explicit group); named folders like "Secondary" appear in the session state. The CLI does not expose folder membership — use the session JSON:
+
+```bash
+# Which workspaces are in the 'Secondary' folder?
+python3 -c "
+import json, os
+session = json.load(open(os.path.expanduser(
+  '~/Library/Application Support/cmux/session-com.cmuxterm.app.json')))
+w = session['windows'][0]
+groups = {g['id']: g['name'] for g in w['tabManager']['workspaceGroups']}
+for ws in w['tabManager']['workspaces']:
+  gid = ws.get('groupId', '')
+  if gid and groups.get(gid) == 'Secondary':
+    print(ws.get('customTitle') or ws.get('title', '?'))
+"
+```
+
+Full details in [references/windows-workspaces.md](references/windows-workspaces.md) § Workspace Folders.
+
 ## Fast Start
 
 ```bash
@@ -117,7 +138,7 @@ cmux settings shortcuts
 | Reference | When to Use |
 |-----------|-------------|
 | [references/handles-and-identify.md](references/handles-and-identify.md) | Handle syntax, self-identify, caller targeting |
-| [references/windows-workspaces.md](references/windows-workspaces.md) | Window/workspace lifecycle and reorder/move |
+| [references/windows-workspaces.md](references/windows-workspaces.md) | Window/workspace lifecycle, reorder/move, and **folder (tab group) queries** |
 | [references/panes-surfaces.md](references/panes-surfaces.md) | Splits, surfaces, move/reorder, focus routing |
 | [references/read-and-send.md](references/read-and-send.md) | Read back a surface (full buffer vs viewport trap) and send input, focus-safe |
 | [references/trigger-flash-and-health.md](references/trigger-flash-and-health.md) | Flash cue and surface health checks |
